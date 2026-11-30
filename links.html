@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Tạo link thiệp mời</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@500;700&family=Playfair+Display:ital,wght@0,600;1,500&family=Be+Vietnam+Pro:wght@300;400;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+
+  <style>
+    .tool label {
+      display: block;
+      text-align: left;
+      font-weight: 600;
+      margin: 18px 0 6px;
+    }
+    .tool label:first-child { margin-top: 0; }
+
+    .tool input,
+    .tool textarea {
+      width: 100%;
+      padding: 12px 14px;
+      font: inherit;
+      color: var(--text);
+      background: #fff;
+      border: 1px solid #f3d5de;
+      border-radius: 14px;
+    }
+    .tool input:focus,
+
+    .tool textarea:focus { outline: none; border-color: var(--pink-deep); }
+    .tool textarea { min-height: 120px; resize: vertical; }
+
+    .hint {
+      margin-top: 4px;
+      font-size: 0.8rem;
+      color: var(--muted);
+      text-align: left;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 22px;
+    }
+
+    .btn {
+      padding: 12px 22px;
+      font: inherit;
+      font-weight: 600;
+      color: #fff;
+      background: linear-gradient(90deg, var(--pink-deep), #b48cf0);
+      border: 1px solid transparent;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .btn.ghost { background: #fff; color: var(--pink-deep); border-color: var(--pink-deep); }
+    .btn.small { padding: 7px 14px; font-size: 0.85rem; }
+
+    .summary { margin-top: 28px; color: var(--muted); font-size: 0.9rem; }
+
+
+    .guest-list {
+      list-style: none;
+      display: grid;
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .guest-item {
+      text-align: left;
+      padding: 14px 16px;
+      background: var(--surface);
+      border: 1px solid #fff;
+      border-radius: 18px;
+      box-shadow: 0 6px 18px rgba(227, 109, 146, 0.1);
+      transition: opacity 0.3s;
+    }
+    .guest-item strong {
+      font-family: var(--font-script);
+      font-size: 1.6rem;
+      color: var(--pink-deep);
+    }
+    .guest-item.sent { opacity: 0.55; }
+    .guest-item.sent strong::after { content: " ✓"; font-family: var(--font-body); font-size: 1rem; }
+
+    .guest-item code {
+      display: block;
+      margin: 2px 0 10px;
+      font-size: 0.75rem;
+      color: var(--muted);
+      word-break: break-all;
+    }
+
+    .guest-item .row { display: flex; flex-wrap: wrap; gap: 8px; }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 24px;
+      translate: -50% 20px;
+      padding: 10px 18px;
+      font-size: 0.9rem;
+      color: #fff;
+      background: var(--text);
+      border-radius: 999px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s, translate 0.3s;
+      z-index: 200;
+    }
+    .toast.show { opacity: 1; translate: -50% 0; }
+  </style>
+</head>
+<body>
+
+  <section class="tool">
+    <h1 class="section-title">Tạo link thiệp mời</h1>
+
+    <div class="card">
+      <label for="base">Link trang thiệp</label>
+      <input id="base" type="url" />
+            <p class="hint">Tự lấy theo trang hiện tại, thường không cần sửa.</p>
+
+              <label for="names">Danh sách khách mời</label>
+      <textarea id="names" placeholder="Mỗi dòng: Tên | Nhung xưng là gì&#10;Tuấn&#10;Anh Hai | em&#10;Bé Na | chị&#10;Bà Nội | cháu"></textarea>
+      <p class="hint">Bỏ trống phần sau dấu | thì Nhung xưng "mình". Cách gọi khách tự lấy từ chữ đầu tên (Anh, Chị, Bé, Cô...).</p>
+
+      <label for="template">Lời nhắn kèm link</label>
+      <textarea id="template"></textarea>
+      <p class="hint">{name}: tên khách · {me}/{Me}: Nhung xưng · {you}/{You}: gọi khách · {link}: link riêng. Viết hoa chữ đầu khi đứng đầu câu.</p>
+        <button class="btn" id="generate">Tạo link</button>
+        <button class="btn ghost" id="copy-all">Copy tất cả</button>
+        <button class="btn ghost" id="reset-sent">Bỏ đánh dấu ✓</button>
+      </div>
+    </div>
+
+    <p class="summary" id="summary"></p>
+    <ul class="guest-list" id="guest-list"></ul>
+  </section>
+
+  <div class="toast" id="toast"></div>
+
+    <script>
+    const $ = (id) => document.getElementById(id);
+    const STORAGE_KEY = "invite-tool";
+    const DEFAULT_TEMPLATE =
+      "Gửi {name} 💌\n" +
+      "{Me} sắp tốt nghiệp rồi nè! Mong {you} dành chút thời gian đến chung vui cùng {me} nhé.\n" +
+      "Thiệp mời ở đây:\n{link}";
+
+    // ===== Lưu / đọc dữ liệu trên máy =====
+    let sent = new Set();
+
+    function load() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        if (saved) {
+          $("names").value = saved.names || "";
+          $("template").value = saved.template || DEFAULT_TEMPLATE;
+          sent = new Set(saved.sent || []);
+          return;
+        }
+      } catch (e) { /* trình duyệt chặn lưu trữ thì bỏ qua */ }
+      $("template").value = DEFAULT_TEMPLATE;
+    }
+
+    function save() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          names: $("names").value,
+          template: $("template").value,
+          sent: [...sent],
+        }));
+      } catch (e) {}
+    }
+
+    // ===== Tạo link & lời nhắn =====
+    // Bỏ "links.html" ở cuối để ra link trang thiệp chính
+    $("base").value = location.origin + location.pathname.replace(/links(\.html)?$/, "");
+
+    // Danh xưng ở đầu tên → cách gọi khách
+    const TITLE_TO_YOU = {
+      anh: "anh", chị: "chị", em: "em", bé: "em",
+      cô: "cô", chú: "chú", thầy: "thầy", bác: "bác",
+      dì: "dì", cậu: "cậu", mợ: "mợ", ông: "ông", bà: "bà",
+    };
+
+    const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+
+    // Mỗi dòng "Tên | xưng" → { name, me, you }
+    function getGuests() {
+      const seen = new Set();
+      return $("names").value
+        .split("\n")
+        .map((line) => {
+          const [rawName, rawMe] = line.split("|");
+          const name = (rawName || "").trim();
+          const firstWord = name.split(/\s+/)[0].toLowerCase();
+          return {
+            name,
+            me: (rawMe || "").trim() || "mình",
+            you: TITLE_TO_YOU[firstWord] || "bạn",
+          };
+        })
+        .filter((g) => g.name && !seen.has(g.name) && seen.add(g.name)); // bỏ dòng trống & tên trùng
+    }
+
+    // Giữ lại để phần tóm tắt, copy tất cả vẫn dùng được
+    function getNames() {
+      return getGuests().map((g) => g.name);
+    }
+
+    function findGuest(name) {
+      return getGuests().find((g) => g.name === name);
+    }
+
+    function makeLink(name) {
+      const g = findGuest(name);
+      const p = new URLSearchParams({ to: g.name, me: g.me, you: g.you });
+      return `${$("base").value.trim()}?${p.toString()}`;
+    }
+
+    function makeMessage(name) {
+      const g = findGuest(name);
+      return $("template").value
+        .replaceAll("{name}", g.name)
+        .replaceAll("{Me}", cap(g.me))
+        .replaceAll("{me}", g.me)
+        .replaceAll("{You}", cap(g.you))
+        .replaceAll("{you}", g.you)
+        .replaceAll("{link}", makeLink(g.name));
+    }
+
+    // ===== Copy & chia sẻ =====
+    async function copyText(text) {
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch (e) {
+        // dự phòng cho trình duyệt cũ
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        ta.remove();
+      }
+    }
+
+    function toast(msg) {
+      const t = $("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      clearTimeout(t.timer);
+      t.timer = setTimeout(() => t.classList.remove("show"), 1800);
+    }
+
+    function markSent(name, item) {
+      sent.add(name);
+      item.classList.add("sent");
+      save();
+      updateSummary();
+    }
+
+    // ===== Hiển thị danh sách =====
+    function button(label, cls, onClick) {
+      const b = document.createElement("button");
+      b.className = `btn small ${cls}`;
+      b.textContent = label;
+      b.addEventListener("click", onClick);
+      return b;
+    }
+
+    function updateSummary() {
+      const names = getNames();
+      const done = names.filter((n) => sent.has(n)).length;
+      $("summary").textContent = names.length
+        ? `${names.length} khách mời · đã gửi ${done}`
+        : "";
+    }
+
+    function render() {
+      const list = $("guest-list");
+      list.innerHTML = "";
+
+      getGuests().forEach((g) => {
+        const name = g.name;
+        const item = document.createElement("li");
+        item.className = "guest-item" + (sent.has(name) ? " sent" : "");
+
+        const title = document.createElement("strong");
+        title.textContent = name; // textContent để tên lạ không chạy thành code
+
+        const pronoun = document.createElement("p");
+        pronoun.className = "hint";
+        pronoun.textContent = `Nhung xưng "${g.me}" · gọi "${g.you}"`;
+
+        const link = document.createElement("code");
+        link.textContent = makeLink(name);
+
+        const row = document.createElement("div");
+        row.className = "row";
+
+        if (navigator.share) {
+          row.appendChild(button("Chia sẻ", "", async () => {
+            try {
+              await navigator.share({ text: makeMessage(name) });
+              markSent(name, item);
+            } catch (e) { /* người dùng đóng bảng chia sẻ */ }
+          }));
+        }
+
+        row.appendChild(button("Copy lời nhắn", "ghost", async () => {
+          await copyText(makeMessage(name));
+          markSent(name, item);
+          toast(`Đã copy lời nhắn cho ${name}`);
+        }));
+
+        row.appendChild(button("Xem thử", "ghost", () => {
+          window.open(makeLink(name), "_blank");
+        }));
+
+        item.append(title, pronoun, link, row);
+        list.appendChild(item);
+      });
+
+      updateSummary();
+    }
+
+    // ===== Sự kiện =====
+    $("generate").addEventListener("click", () => {
+      if (!getNames().length) return toast("Bạn chưa nhập tên khách nào");
+      save();
+      render();
+    });
+
+    $("copy-all").addEventListener("click", async () => {
+      const names = getNames();
+      if (!names.length) return toast("Chưa có danh sách");
+      await copyText(names.map((n) => `${n}: ${makeLink(n)}`).join("\n"));
+      toast(`Đã copy ${names.length} link`);
+    });
+
+    $("reset-sent").addEventListener("click", () => {
+      sent.clear();
+      save();
+      render();
+    });
+
+    $("names").addEventListener("input", save);
+    $("template").addEventListener("input", save);
+
+    load();
+    if (getNames().length) render();
+  </script>
+</body>
+</html>

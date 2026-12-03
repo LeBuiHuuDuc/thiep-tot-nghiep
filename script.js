@@ -1,5 +1,5 @@
 // ===== Cấu hình =====
-const EVENT_DATE = new Date("2026-12-22T11:00:00+07:00"); // [đổi đúng ngày giờ làm lễ]
+const EVENT_DATE = new Date("2026-12-08T11:00:00+07:00"); // [đổi đúng ngày giờ làm lễ]
 const SHEET_URL = "https://script.google.com/macros/s/AKfycbzH4HzRT4qBwkP863NRKJoCZN2zxcI5M7Etfv1Smji_DNVcwYIsFYpefRLnNYW_VWSv/exec"; // dán link Apps Script vào đây (dạng https://script.google.com/macros/s/.../exec)
 
 // ===== 0. Tên khách & xưng hô từ link =====

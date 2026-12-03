@@ -512,3 +512,181 @@ footer {
   text-transform: uppercase;
   color: var(--pink-deep);
 }
+/* ===== Khăn tốt nghiệp ===== */
+.stole-section { padding-top: 24px; }
+
+.stole {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  filter: drop-shadow(0 12px 20px rgba(227, 109, 146, 0.3));
+}
+
+/* Lớp ngoài màu vàng = viền khăn */
+.stole-strip {
+  width: min(130px, 38vw);
+  height: 480px;
+  padding: 3px;
+  background: linear-gradient(180deg, #f6dca0, #d9b46a);
+  transform-origin: top;
+  transform: scaleY(0);                       /* ẩn, chờ cuộn tới */
+  transition: transform 1.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* Hình dáng khăn: đầu vát, đuôi nhọn chữ V */
+.stole-strip.left,
+.stole-strip.left .strip-inner {
+  clip-path: polygon(0 9%, 100% 0, 100% 90%, 50% 100%, 0 90%);
+}
+.stole-strip.right,
+.stole-strip.right .strip-inner {
+  clip-path: polygon(0 0, 100% 9%, 100% 90%, 50% 100%, 0 90%);
+}
+
+/* Lớp trong màu hồng = thân khăn */
+
+.strip-inner {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 48px 8px 64px;
+  background: linear-gradient(180deg, #ef9bb4, #d9668b);
+  color: #fff3d6;
+  text-align: center;
+  text-shadow: 0 1px 2px rgba(120, 40, 70, 0.35);
+}
+
+/* Thả khăn xuống khi cuộn tới */
+.stole-section.visible .stole-strip { transform: scaleY(1); }
+.stole-section.visible .stole-strip.right { transition-delay: 0.25s; }
+
+.strip-logo {
+  width: 56px;
+  height: auto;
+}
+
+.strip-en {
+  font-size: 0.55rem;
+  font-weight: 600;
+  letter-spacing: 1px;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+
+.strip-big {
+
+  writing-mode: vertical-rl;
+  text-orientation: upright;                  /* chữ đứng thẳng, xếp dọc */
+  font-family: var(--font-title);
+  font-size: 2.2rem;
+  font-weight: 600;
+  letter-spacing: 6px;
+  line-height: 1;
+}
+
+.strip-small {
+  font-family: var(--font-title);
+  font-weight: 600;
+  font-size: 1rem;
+  letter-spacing: 3px;
+}
+
+.strip-orn {
+  font-size: 0.75rem;
+  opacity: 0.85;
+}
+
+.strip-cap {
+  width: 46px;
+  fill: currentColor;
+}
+
+/* Tên + ngành viết dọc, tên bên phải, ngành bên trái như khăn thật */
+.strip-text {
+  writing-mode: vertical-rl;
+  display: flex;
+  gap: 8px;
+  max-height: 220px;
+
+}
+
+.strip-name {
+  font-family: var(--font-title);
+  font-weight: 600;
+  font-size: 1.35rem;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  padding-left: 8px;
+  border-left: 1px solid rgba(255, 243, 214, 0.6);
+}
+
+.strip-major {
+  font-family: var(--font-title);
+  font-style: italic;
+  font-size: 0.85rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stole-strip { transform: none; transition: none; }
+}
+/* ===== Khăn hai bên ảnh ===== */
+.photo-stole {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 24px;
+  filter: drop-shadow(0 10px 18px rgba(227, 109, 146, 0.25));
+}
+
+/* Ảnh co giãn theo màn hình, giữ tỉ lệ dọc */
+.photo-stole .photo-arch {
+  width: clamp(150px, 42vw, 200px);
+  height: auto;
+  aspect-ratio: 10 / 13;
+  border-radius: 999px 999px 20px 20px;
+  margin-bottom: 0;
+}
+
+/* Dải khăn nhỏ */
+.stole-strip.mini {
+  width: clamp(56px, 16vw, 76px);
+  height: clamp(280px, 80vw, 340px);
+  margin-top: -12px;   /* nhô cao hơn đỉnh ảnh một chút */
+}
+
+.mini .strip-inner {
+  gap: 10px;
+  padding: 30px 4px 44px;
+}
+
+.mini .strip-logo  { width: 34px; }
+
+.mini .strip-cap   { width: 30px; }
+.mini .strip-big   { font-size: 1.4rem; letter-spacing: 3px; }
+.mini .strip-small { font-size: 0.75rem; letter-spacing: 2px; }
+
+.mini .strip-name {
+  font-size: 1rem;
+  letter-spacing: 1.5px;
+  padding-left: 0;
+  border-left: none;
+}
+
+/* Thả khăn xuống ngay sau khi mở phong bì */
+body:not(.locked) .stole-strip.mini {
+  transform: scaleY(1);
+  transition-delay: 0.4s;
+}
+body:not(.locked) .stole-strip.mini.right {
+  transition-delay: 0.65s;
+}
+/* Số cùng chiều cao, 0 tròn đầy như chữ số bình thường */
+.date-num,
+.countdown span {
+  font-variant-numeric: lining-nums;
+  font-feature-settings: "lnum" 1;
+}
